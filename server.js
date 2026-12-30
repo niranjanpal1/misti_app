@@ -76,7 +76,11 @@ app.post("/api/posts", upload.single("image"), async (req, res) => {
 
     res.status(201).json(post);
   } catch (err) {
-    res.status(500).json({ error: "পোস্ট সেভ করা যায়নি" });
+    console.error("POST /api/posts error:", err);
+    res.status(500).json({
+      error: "পোস্ট সেভ করা যায়নি",
+      detail: err && err.message ? err.message : String(err)
+    });
   }
 });
 
