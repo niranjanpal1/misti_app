@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://niranjanpal1.github.io/misti_app/sitemap.xml
