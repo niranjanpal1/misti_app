@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>misti_app</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f0f2f5; margin: 0; padding: 16px; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    input, textarea, button { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px; border-radius: 8px; border: 1px solid #d0d5dd; font-size: 15px; }
+    button { background: #1877f2; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.del { background: #dc2626; width: auto; padding: 6px 12px; font-size: 13px; }
+    .post-img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 10px; margin-top: 10px; }
+    .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: #555; }
+    a { color: #1877f2; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <form class="card" id="postForm">
+      <h2>নতুন পোস্ট (misti_app)</h2>
+      <input type="file" name="image" accept="image/*" required />
+      <textarea name="text" rows="3" placeholder="টেক্সট লিখুন..." required></textarea>
+      <input type="url" name="link" placeholder="লিংক (ঐচ্ছিক, যেমন https://example.com)" />
+      <button type="submit" id="submitBtn">Publish</button>
+      <div id="status" style="margin-top:8px;font-size:14px;"></div>
+    </form>
+    <div id="feed"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("postForm");
+    const feed = document.getElementById("feed");
+    const statusEl = document.getElementById("status");
+    const submitBtn = document.getElementById("submitBtn");
+
+    function safeUrl(url) {
+      try {
+        const u = new URL(url);
+        return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "";
+      } catch {
+        return "";
+      }
+    }
+
+    async function loadPosts() {
+      const res = await fetch("/api/posts");
+      const posts = await res.json();
+      feed.innerHTML = "";
+      for (const p of posts) {
+        const div = document.createElement("div");
+        div.className = "card";
+        const pText = document.createElement("p");
+        pText.textContent = p.text;
+        pText.style.margin = "0";
+        div.appendChild(pText);
+
+        const safeLink = safeUrl(p.link);
+        if (safeLink) {
+          const a = document.createElement("a");
+          a.href = safeLink;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = safeLink;
+          a.style.display = "inline-block";
+          a.style.marginTop = "8px";
+          div.appendChild(a);
+        }
+
+        const img = document.createElement("img");
+        img.src = p.imageUrl;
+        img.className = "post-img";
+        img.alt = "Post image";
+        div.appendChild(img);
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const dateSpan = document.createElement("span");
+        dateSpan.textContent = new Date(p.createdAt).toLocaleString();
+        const delBtn = document.createElement("button");
+        delBtn.className = "del";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = async () => {
+          await fetch(`/api/posts/${p._id}`, { method: "DELETE" });
+          loadPosts();
+        };
+        meta.appendChild(dateSpan);
+        meta.appendChild(delBtn);
+        div.appendChild(meta);
+        feed.appendChild(div);
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      statusEl.textContent = "আপলোড হচ্ছে...";
+      const fd = new FormData(form);
+      const res = await fetch("/api/posts", { method: "POST", body: fd });
+      const data = await res.json();
+      submitBtn.disabled = false;
+      if (!res.ok) {
+        statusEl.textContent = data.error || "সমস্যা হয়েছে";
+        return;
+      }
+      form.reset();
+      statusEl.textContent = "পোস্ট লাইভ হয়েছে!";
+      loadPosts();
+    });
+
+    loadPosts();
+  </script>
+</body>
+</html>
